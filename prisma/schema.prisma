@@ -1,0 +1,65 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// 조직/팀
+model Team {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  users User[]
+}
+
+// 사용자
+model User {
+  id             Int             @id @default(autoincrement())
+  email          String          @unique
+  password       String
+  name           String
+  role           String          @default("USER") // "USER" 또는 "ADMIN"
+  teamId         Int?
+  team           Team?           @relation(fields: [teamId], references: [id])
+  attendances    Attendance[]
+  leaveSchedules LeaveSchedule[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// 출퇴근 기록
+model Attendance {
+  id       Int       @id @default(autoincrement())
+  userId   Int
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date     DateTime
+  clockIn  DateTime?
+  clockOut DateTime?
+
+  @@unique([userId, date]) // 사용자는 하루에 하나의 출근 기록만 가질 수 있음
+}
+
+// 휴가 일정
+model LeaveSchedule {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startDate DateTime
+  endDate   DateTime
+  reason    String?
+
+  createdAt DateTime @default(now())
+}
+
+// 전사 설정
+model CompanySetting {
+  id            Int    @id @default(1)
+  startWorkTime String // "HH:MM" 형식 (예: "09:00")
+  endWorkTime   String // "HH:MM" 형식 (예: "18:00")
+}
